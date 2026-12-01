@@ -1,10 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Bell,
+  BellOff,
   CheckCircle2,
   Droplets,
   Gauge,
   Thermometer,
+  Volume2,
   Wind,
 } from 'lucide-react';
 import {
@@ -17,6 +20,11 @@ import {
   YAxis,
 } from 'recharts';
 import { AnalyticalResult } from '../types';
+import {
+  playWarningBell,
+  speakWarningInstruction,
+  stopWarningVoice,
+} from '../utils/warningAudio';
 
 interface TelemetryPanelProps {
   result: AnalyticalResult;
@@ -33,12 +41,65 @@ const CRITICAL_TEMP_C = 38.5;
 export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({ result }) => {
   const isFailed = result.isFailed;
   const [chilledTemp, setChilledTemp] = useState<number>(NOMINAL_TEMP_C);
+  const [audioEnabled, setAudioEnabled] = useState<boolean>(true);
+  const [alarmActive, setAlarmActive] = useState<boolean>(false);
+  const prevFailedRef = useRef<boolean>(false);
+  const lastAlarmTimeRef = useRef<number>(0);
+
   const [history, setHistory] = useState<TempPoint[]>(() =>
     Array.from({ length: 12 }, (_, idx) => ({
       time: `-${(11 - idx) * 2}s`,
       temp: NOMINAL_TEMP_C,
     }))
   );
+
+  // Trigger Warning Bell + AI Voice with corrective instruction on danger state
+  useEffect(() => {
+    const triggerAlarm = () => {
+      playWarningBell();
+      setAlarmActive(true);
+
+      const deflectionExceeded = result.tipDeflectionMm > 1.0;
+      const fosLow = result.factorOfSafety < 2.0;
+
+      let instruction =
+        'Warning! Critical structural danger detected on the LT cooling pump support bracket. ';
+      if (deflectionExceeded && fosLow) {
+        instruction +=
+          'Tip deflection exceeds 1.0 millimeter and factor of safety is below 2.0. Pump coupling misalignment and structural yield imminent. Reduce downward load, increase plate thickness, or enable the triangular gusset support immediately.';
+      } else if (deflectionExceeded) {
+        instruction +=
+          'Tip deflection has exceeded the 1.0 millimeter alignment limit, risking LT cooling pump coupling failure and control room overheating. Reduce downward load, increase plate thickness, or enable the triangular gusset support immediately.';
+      } else {
+        instruction +=
+          'Factor of safety has dropped below 2.0, risking structural yield. Reduce downward load, increase plate thickness, or enable the triangular gusset support immediately.';
+      }
+
+      speakWarningInstruction(instruction);
+      lastAlarmTimeRef.current = Date.now();
+    };
+
+    if (isFailed && audioEnabled) {
+      const now = Date.now();
+      const transitionedToFail = !prevFailedRef.current;
+      const cooldownElapsed = now - lastAlarmTimeRef.current > 9000;
+
+      if (transitionedToFail || cooldownElapsed) {
+        // Slight debounce so rapid slider dragging speaks once user settles or transitions
+        const timer = setTimeout(() => {
+          triggerAlarm();
+        }, 250);
+        prevFailedRef.current = isFailed;
+        return () => clearTimeout(timer);
+      }
+    } else if (!isFailed) {
+      setAlarmActive(false);
+      stopWarningVoice();
+    }
+
+    prevFailedRef.current = isFailed;
+    return undefined;
+  }, [isFailed, audioEnabled, result.tipDeflectionMm, result.factorOfSafety]);
 
   // Simulate rapid temperature rise on failure and recovery when nominal
   useEffect(() => {
@@ -79,7 +140,7 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({ result }) => {
       }`}
     >
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#1B3358] pb-3">
+      <div className="flex items-center justify-between border-b border-[#1B3358] pb-3 gap-2">
         <div className="flex items-center gap-2">
           <Thermometer
             className={`w-4 h-4 ${isFailed ? 'text-[#EF233C] animate-pulse' : 'text-[#00B4D8]'}`}
@@ -88,9 +149,37 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({ result }) => {
             HVAC System Telemetry
           </h2>
         </div>
-        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#06101F] border border-[#233554] text-[#BAE6FD]">
-          LT-CHILLER-04
-        </span>
+        <button
+          type="button"
+          onClick={() => {
+            const next = !audioEnabled;
+            setAudioEnabled(next);
+            if (!next) {
+              stopWarningVoice();
+              setAlarmActive(false);
+            }
+          }}
+          title={audioEnabled ? 'Mute Warning Bell & AI Voice' : 'Enable Warning Bell & AI Voice'}
+          className={`flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded border transition-colors ${
+            audioEnabled
+              ? alarmActive && isFailed
+                ? 'bg-[#EF233C]/25 border-[#EF233C] text-[#EF233C] animate-pulse'
+                : 'bg-[#06101F] border-[#00B4D8]/60 text-[#00B4D8]'
+              : 'bg-[#06101F] border-[#233554] text-[#BAE6FD]/50'
+          }`}
+        >
+          {audioEnabled ? (
+            <>
+              <Bell className="w-3 h-3" />
+              {alarmActive && isFailed ? 'ALARM ON' : 'VOICE ARMED'}
+            </>
+          ) : (
+            <>
+              <BellOff className="w-3 h-3" />
+              MUTED
+            </>
+          )}
+        </button>
       </div>
 
       {/* HVAC Status Indicator */}
@@ -284,6 +373,16 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({ result }) => {
               <li key={reason}>• {reason}</li>
             ))}
           </ul>
+        )}
+        {isFailed && (
+          <div className="mt-2 pt-2 border-t border-[#EF233C]/30 flex items-center justify-between gap-2 text-[10px] font-mono text-amber-200">
+            <span className="flex items-center gap-1">
+              <Volume2 className="w-3 h-3 text-[#EF233C]" />
+              {audioEnabled
+                ? 'AI Voice: Reduce load, thicken plate, or enable gusset.'
+                : 'Audio muted — unmute to hear bell & AI voice.'}
+            </span>
+          </div>
         )}
       </div>
     </aside>

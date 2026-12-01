@@ -3,7 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { Grid, Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { Box, Eye, Maximize2, RotateCcw } from 'lucide-react';
+import { Box, Eye, Maximize2, RotateCcw, Tag } from 'lucide-react';
 import {
   BRACKET_HEIGHT_MM,
   BRACKET_LENGTH_MM,
@@ -84,6 +84,7 @@ interface BracketAssemblyProps {
   hasGusset: boolean;
   result: AnalyticalResult;
   visualScale: number;
+  showLabels: boolean;
 }
 
 const BracketAssembly: React.FC<BracketAssemblyProps> = ({
@@ -93,6 +94,7 @@ const BracketAssembly: React.FC<BracketAssemblyProps> = ({
   hasGusset,
   result,
   visualScale,
+  showLabels,
 }) => {
   const mat = MATERIALS[materialId];
 
@@ -419,6 +421,54 @@ const BracketAssembly: React.FC<BracketAssemblyProps> = ({
           </Html>
         </group>
       )}
+
+      {/* 3D Component Callout Labels */}
+      {showLabels && (
+        <>
+          {/* Fixed Rear Face Label */}
+          <Html position={[-0.08, H + 0.12, 0]} center distanceFactor={6.5}>
+            <div className="px-2 py-0.5 rounded bg-[#0F172A]/90 border border-slate-500/70 text-[10px] font-mono text-slate-200 whitespace-nowrap shadow">
+              Fixed Rear Face (Bulkhead)
+            </div>
+          </Html>
+
+          {/* L-Bracket Label */}
+          <Html position={[0.55, -0.14 - tipDrop * 0.2, B / 2 + 0.1]} center distanceFactor={6.5}>
+            <div className="px-2 py-0.5 rounded bg-[#06101F]/90 border border-[#233554] text-[10px] font-mono text-[#BAE6FD] whitespace-nowrap shadow">
+              L-Bracket (200×150×120 mm, t={thicknessMm} mm)
+            </div>
+          </Html>
+
+          {/* Load Patch Label */}
+          <Html position={[L - patchLen / 2, -0.14 - tipDrop, 0]} center distanceFactor={6.5}>
+            <div className="px-2 py-0.5 rounded bg-[#06101F]/90 border border-[#00B4D8]/70 text-[10px] font-mono text-[#00B4D8] whitespace-nowrap shadow">
+              Load Patch (50×120 mm)
+            </div>
+          </Html>
+
+          {/* LT Cooling Pump & Motor Label */}
+          <Html position={[pumpX, t - pumpDrop + 0.62, 0]} center distanceFactor={6.5}>
+            <div
+              className={`px-2 py-0.5 rounded bg-[#06101F]/90 border text-[10px] font-mono whitespace-nowrap shadow ${
+                result.isFailed
+                  ? 'border-[#EF233C] text-[#EF233C]'
+                  : 'border-[#7DD3FC]/70 text-[#E0F2FE]'
+              }`}
+            >
+              LT Cooling Pump &amp; Motor {result.isFailed ? '(MISALIGNED!)' : ''}
+            </div>
+          </Html>
+
+          {/* Triangular Gusset Label */}
+          {hasGusset && (
+            <Html position={[t + 0.32, t + 0.32, 0.15]} center distanceFactor={6.5}>
+              <div className="px-2 py-0.5 rounded bg-[#06101F]/90 border border-emerald-400/70 text-[10px] font-mono text-emerald-300 whitespace-nowrap shadow">
+                Triangular Gusset (-60 mm L)
+              </div>
+            </Html>
+          )}
+        </>
+      )}
     </group>
   );
 };
@@ -433,6 +483,7 @@ export const BracketSimulator3D: React.FC<BracketSimulator3DProps> = ({
   const [preset, setPreset] = useState<CameraPreset>('iso');
   const [presetTrigger, setPresetTrigger] = useState(0);
   const [visualScale, setVisualScale] = useState<number>(25);
+  const [showLabels, setShowLabels] = useState<boolean>(true);
 
   const handlePreset = (next: CameraPreset) => {
     setPreset(next);
@@ -453,8 +504,21 @@ export const BracketSimulator3D: React.FC<BracketSimulator3DProps> = ({
           </span>
         </div>
 
-        {/* Camera Preset Buttons */}
+        {/* Camera Preset & Label Toggle Buttons */}
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowLabels((v) => !v)}
+            title="Toggle 3D model labels"
+            className={`flex items-center gap-1 px-2 py-1 text-[11px] font-mono rounded border transition-colors ${
+              showLabels
+                ? 'bg-[#00B4D8]/20 border-[#00B4D8] text-[#F0F9FF]'
+                : 'bg-[#112240] border-[#233554] text-[#BAE6FD]/70 hover:text-white'
+            }`}
+          >
+            <Tag className="w-3 h-3" />
+            Labels
+          </button>
           {(Object.keys(CAMERA_PRESETS) as CameraPreset[]).map((key) => (
             <button
               key={key}
@@ -500,6 +564,7 @@ export const BracketSimulator3D: React.FC<BracketSimulator3DProps> = ({
             hasGusset={hasGusset}
             result={result}
             visualScale={visualScale}
+            showLabels={showLabels}
           />
 
           <Grid
