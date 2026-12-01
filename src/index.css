@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #0A192F;
+    color: #F0F9FF;
+  }
+}
+
+/* Custom marine chiller scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #06101F;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1B3358;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #00B4D8;
+}
+
+/* Custom range slider styling */
+input[type='range'].marine-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: #112240;
+  border-radius: 9999px;
+  border: 1px solid #233554;
+  outline: none;
+}
+
+input[type='range'].marine-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #00B4D8;
+  border: 2px solid #F0F9FF;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(0, 180, 216, 0.6);
+  transition: transform 0.15s ease;
+}
+
+input[type='range'].marine-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+input[type='range'].marine-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #00B4D8;
+  border: 2px solid #F0F9FF;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(0, 180, 216, 0.6);
+}
