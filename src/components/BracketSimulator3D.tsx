@@ -425,44 +425,65 @@ const BracketAssembly: React.FC<BracketAssemblyProps> = ({
       {/* 3D Component Callout Labels */}
       {showLabels && (
         <>
-          {/* Fixed Rear Face Label */}
-          <Html position={[-0.08, H + 0.12, 0]} center distanceFactor={6.5}>
-            <div className="px-2 py-0.5 rounded bg-[#0F172A]/90 border border-slate-500/70 text-[10px] font-mono text-slate-200 whitespace-nowrap shadow">
-              Fixed Rear Face (Bulkhead)
+          {/* Fixed Rear Face & Bulkhead Label */}
+          <Html position={[-0.08, H + 0.14, 0]} center distanceFactor={6.5}>
+            <div className="pointer-events-none px-2 py-0.5 rounded bg-[#0F172A]/95 border border-slate-400/70 text-[10px] font-mono text-slate-100 whitespace-nowrap shadow">
+              Fixed Rear Face (Bulkhead &amp; Bolts)
             </div>
           </Html>
 
-          {/* L-Bracket Label */}
-          <Html position={[0.55, -0.14 - tipDrop * 0.2, B / 2 + 0.1]} center distanceFactor={6.5}>
-            <div className="px-2 py-0.5 rounded bg-[#06101F]/90 border border-[#233554] text-[10px] font-mono text-[#BAE6FD] whitespace-nowrap shadow">
-              L-Bracket (200×150×120 mm, t={thicknessMm} mm)
+          {/* Vertical Leg Label */}
+          <Html position={[t / 2, H * 0.58, -B / 2 - 0.12]} center distanceFactor={6.5}>
+            <div className="pointer-events-none px-2 py-0.5 rounded bg-[#06101F]/95 border border-[#233554] text-[10px] font-mono text-[#BAE6FD] whitespace-nowrap shadow">
+              Vertical Leg (150 mm)
+            </div>
+          </Html>
+
+          {/* Horizontal Plate Label */}
+          <Html position={[0.75, -0.16 - tipDrop * 0.25, B / 2 + 0.14]} center distanceFactor={6.5}>
+            <div className="pointer-events-none px-2 py-0.5 rounded bg-[#06101F]/95 border border-[#233554] text-[10px] font-mono text-[#BAE6FD] whitespace-nowrap shadow">
+              Horizontal Plate (200×120 mm, t={thicknessMm} mm)
             </div>
           </Html>
 
           {/* Load Patch Label */}
-          <Html position={[L - patchLen / 2, -0.14 - tipDrop, 0]} center distanceFactor={6.5}>
-            <div className="px-2 py-0.5 rounded bg-[#06101F]/90 border border-[#00B4D8]/70 text-[10px] font-mono text-[#00B4D8] whitespace-nowrap shadow">
+          <Html position={[L - patchLen / 2, -0.16 - tipDrop, 0]} center distanceFactor={6.5}>
+            <div className="pointer-events-none px-2 py-0.5 rounded bg-[#06101F]/95 border border-[#00B4D8]/80 text-[10px] font-mono text-[#00B4D8] whitespace-nowrap shadow">
               Load Patch (50×120 mm)
             </div>
           </Html>
 
-          {/* LT Cooling Pump & Motor Label */}
-          <Html position={[pumpX, t - pumpDrop + 0.62, 0]} center distanceFactor={6.5}>
+          {/* Electric Motor Section Label */}
+          <Html position={[pumpX - 0.22, t - pumpDrop + 0.56, -0.26]} center distanceFactor={6.5}>
+            <div className="pointer-events-none px-2 py-0.5 rounded bg-[#06101F]/95 border border-[#7DD3FC]/70 text-[10px] font-mono text-[#E0F2FE] whitespace-nowrap shadow">
+              Electric Motor
+            </div>
+          </Html>
+
+          {/* Coupling Guard Section Label */}
+          <Html position={[pumpX + 0.06, t - pumpDrop + 0.44, 0.28]} center distanceFactor={6.5}>
             <div
-              className={`px-2 py-0.5 rounded bg-[#06101F]/90 border text-[10px] font-mono whitespace-nowrap shadow ${
+              className={`pointer-events-none px-2 py-0.5 rounded bg-[#06101F]/95 border text-[10px] font-mono whitespace-nowrap shadow ${
                 result.isFailed
                   ? 'border-[#EF233C] text-[#EF233C]'
-                  : 'border-[#7DD3FC]/70 text-[#E0F2FE]'
+                  : 'border-[#00B4D8]/70 text-[#BAE6FD]'
               }`}
             >
-              LT Cooling Pump &amp; Motor {result.isFailed ? '(MISALIGNED!)' : ''}
+              Coupling {result.isFailed ? '(MISALIGNED!)' : 'Guard'}
+            </div>
+          </Html>
+
+          {/* Centrifugal Pump & Discharge Nozzle Label */}
+          <Html position={[pumpX + 0.28, t - pumpDrop + 0.64, 0]} center distanceFactor={6.5}>
+            <div className="pointer-events-none px-2 py-0.5 rounded bg-[#06101F]/95 border border-[#38BDF8]/80 text-[10px] font-mono text-[#E0F2FE] whitespace-nowrap shadow">
+              LT Centrifugal Pump &amp; Discharge
             </div>
           </Html>
 
           {/* Triangular Gusset Label */}
           {hasGusset && (
-            <Html position={[t + 0.32, t + 0.32, 0.15]} center distanceFactor={6.5}>
-              <div className="px-2 py-0.5 rounded bg-[#06101F]/90 border border-emerald-400/70 text-[10px] font-mono text-emerald-300 whitespace-nowrap shadow">
+            <Html position={[t + 0.32, t + 0.32, 0.16]} center distanceFactor={6.5}>
+              <div className="pointer-events-none px-2 py-0.5 rounded bg-[#06101F]/95 border border-emerald-400/70 text-[10px] font-mono text-emerald-300 whitespace-nowrap shadow">
                 Triangular Gusset (-60 mm L)
               </div>
             </Html>
