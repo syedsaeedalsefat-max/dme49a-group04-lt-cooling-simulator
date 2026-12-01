@@ -1,4 +1,4 @@
-# DME49A Group 04 — LT Cooling Simulator & FEA Dashboard
+# DME49A Group 04 — LT Cooling Simulator & Analytical Calculation Dashboard
 
 **Course:** DME49A — Diploma in Marine Engineering  
 **Project Title:** Structural Integrity Review of a Low-Temperature (LT) Central Cooling-Water Pump Support Bracket  

@@ -1,106 +1,131 @@
-import { AnalyticalResult, MaterialId, MaterialSpec, SimulationParams } from './types';
+import { AnalyticalResult, HorizontalThicknessMm, SimulationParams } from './types';
 
-export const BRACKET_LENGTH_MM = 200; // Horizontal plate length
-export const BRACKET_HEIGHT_MM = 150; // Vertical wall plate height
-export const BRACKET_WIDTH_MM = 120; // Width b
-export const LOAD_PATCH_LENGTH_MM = 50; // Last 50 x 120 mm
-export const BASE_EFFECTIVE_SPAN_MM = BRACKET_LENGTH_MM - LOAD_PATCH_LENGTH_MM / 2; // 175 mm to load centroid
-export const GUSSET_SPAN_REDUCTION_MM = 60; // Shortens effective span L by 60 mm
+export const BRACKET_LENGTH_MM = 200; // Horizontal plate length from front face (x = 0 to 200 mm)
+export const BRACKET_HEIGHT_MM = 150; // Vertical plate height
+export const BRACKET_WIDTH_MM = 120; // Plate width b
+export const VERTICAL_THICKNESS_MM = 10; // Vertical plate thickness
+export const LOAD_START_MM = 150; // Uniform load start x = 150 mm
+export const LOAD_END_MM = 200; // Uniform load end x = 200 mm
+export const LOAD_PATCH_LENGTH_MM = LOAD_END_MM - LOAD_START_MM; // 50 mm
 
-export const MATERIALS: Record<MaterialId, MaterialSpec> = {
-  structural_steel: {
-    id: 'structural_steel',
-    name: 'Structural Steel (ASTM A36)',
-    shortName: 'Structural Steel',
-    youngsModulusMPa: 200_000,
-    yieldStrengthMPa: 250,
-    densityKgM3: 7850,
-    colorHex: '#64748B',
-  },
-  stainless_316: {
-    id: 'stainless_316',
-    name: 'Stainless Steel 316 (Marine)',
-    shortName: 'Stainless 316',
-    youngsModulusMPa: 193_000,
-    yieldStrengthMPa: 205,
-    densityKgM3: 8000,
-    colorHex: '#94A3B8',
-  },
-  aluminium_5083: {
-    id: 'aluminium_5083',
-    name: 'Aluminium 5083-H116 (Marine)',
-    shortName: 'Aluminium 5083',
-    youngsModulusMPa: 70_000,
-    yieldStrengthMPa: 215,
-    densityKgM3: 2660,
-    colorHex: '#CBD5E1',
-  },
+export const STEEL_SPEC = {
+  name: 'Structural Steel',
+  youngsModulusMPa: 200_000, // 200 GPa
+  poissonRatio: 0.30,
+  yieldStrengthMPa: 250, // 250 MPa
+  densityKgM3: 7850, // 7850 kg/m^3
+  colorHex: '#64748B',
 };
 
-export function calculateBracketMechanics(params: SimulationParams): AnalyticalResult {
-  const { loadN, thicknessMm, materialId, hasGusset } = params;
-  const material = MATERIALS[materialId];
-
-  const b = BRACKET_WIDTH_MM;
-  const t = Math.max(1, thicknessMm);
+/**
+ * Computes exact Euler-Bernoulli cantilever deflection v(x) in mm
+ * with x = 0 at the front face of the vertical plate:
+ *   w = P / 50  (20 N/mm for P = 1000 N) over x in [150, 200]
+ *   M(x) = P * (175 - x)           for x <= 150
+ *   M(x) = (w / 2) * (200 - x)^2   for x > 150
+ *   E * I * v''(x) = M(x),  v(0) = 0,  v'(0) = 0
+ */
+export function computeDeflectionAtX(
+  xMm: number,
+  loadN: number,
+  horizontalThicknessMm: HorizontalThicknessMm
+): number {
+  const x = Math.max(0, Math.min(BRACKET_LENGTH_MM, xMm));
   const P = Math.max(0, loadN);
+  const w = P / LOAD_PATCH_LENGTH_MM; // 20 N/mm at P = 1000 N
+  const I = (BRACKET_WIDTH_MM * Math.pow(horizontalThicknessMm, 3)) / 12;
+  const EI = STEEL_SPEC.youngsModulusMPa * I;
 
-  const effectiveSpanMm = hasGusset
-    ? BASE_EFFECTIVE_SPAN_MM - GUSSET_SPAN_REDUCTION_MM
-    : BASE_EFFECTIVE_SPAN_MM;
+  if (EI <= 0 || P === 0) return 0;
 
-  // Root bending moment: M = P * L (N*mm)
-  const bendingMomentNmm = P * effectiveSpanMm;
+  if (x <= LOAD_START_MM) {
+    // E*I*v(x) = P * (175 * x^2 / 2 - x^3 / 6)
+    const EIv = P * ((175 * x * x) / 2 - (x * x * x) / 6);
+    return EIv / EI;
+  }
 
-  // Second moment of area: I = b * t^3 / 12 (mm^4)
-  const secondMomentOfAreaMm4 = (b * Math.pow(t, 3)) / 12;
+  // At x = 150 mm:
+  // E*I*v'(150) = P * (175 * 150 - 150^2 / 2) = 15000 * P
+  // E*I*v(150)  = P * (175 * 150^2 / 2 - 150^3 / 6) = 1406250 * P
+  const EIvPrime150 = 15000 * P;
+  const EIv150 = 1406250 * P;
+  const dx = x - LOAD_START_MM;
+  const rem = LOAD_END_MM - x; // 200 - x
+  const patchLen = LOAD_PATCH_LENGTH_MM; // 50
 
-  // Bending stress: sigma_bend = M * (t / 2) / I (MPa)
-  const bendingStressMPa =
-    secondMomentOfAreaMm4 > 0 ? (bendingMomentNmm * (t / 2)) / secondMomentOfAreaMm4 : 0;
+  const EIv =
+    EIv150 +
+    EIvPrime150 * dx +
+    (w / 6) * (Math.pow(patchLen, 3) * dx + (Math.pow(rem, 4) - Math.pow(patchLen, 4)) / 4);
 
-  // Shear stress: tau = 1.5 * P / (b * t) (MPa)
-  const shearStressMPa = (1.5 * P) / (b * t);
+  return EIv / EI;
+}
 
-  // Von Mises estimate: sigma_vm = sqrt(sigma_bend^2 + 3 * tau^2) (MPa)
-  const vonMisesStressMPa = Math.sqrt(
-    Math.pow(bendingStressMPa, 2) + 3 * Math.pow(shearStressMPa, 2)
-  );
+/**
+ * Computes slope dv/dx at x in mm (rad) for pump alignment on the deflected plate.
+ */
+export function computeSlopeAtX(
+  xMm: number,
+  loadN: number,
+  horizontalThicknessMm: HorizontalThicknessMm
+): number {
+  const x = Math.max(0, Math.min(BRACKET_LENGTH_MM, xMm));
+  const P = Math.max(0, loadN);
+  const w = P / LOAD_PATCH_LENGTH_MM;
+  const I = (BRACKET_WIDTH_MM * Math.pow(horizontalThicknessMm, 3)) / 12;
+  const EI = STEEL_SPEC.youngsModulusMPa * I;
 
-  // Tip deflection: delta = P * L^3 / (3 * E * I) (mm)
-  const tipDeflectionMm =
-    secondMomentOfAreaMm4 > 0
-      ? (P * Math.pow(effectiveSpanMm, 3)) /
-        (3 * material.youngsModulusMPa * secondMomentOfAreaMm4)
-      : 0;
+  if (EI <= 0 || P === 0) return 0;
 
-  // Factor of Safety: FoS = sigma_y / sigma_vm
+  if (x <= LOAD_START_MM) {
+    return (P * (175 * x - (x * x) / 2)) / EI;
+  }
+
+  const EIvPrime150 = 15000 * P;
+  const rem = LOAD_END_MM - x;
+  return (EIvPrime150 + (w / 6) * (Math.pow(LOAD_PATCH_LENGTH_MM, 3) - Math.pow(rem, 3))) / EI;
+}
+
+export function calculateBracketMechanics(params: SimulationParams): AnalyticalResult {
+  const { loadN, horizontalThicknessMm } = params;
+  const P = Math.max(0, loadN);
+  const t = horizontalThicknessMm;
+  const b = BRACKET_WIDTH_MM;
+
+  const I = (b * Math.pow(t, 3)) / 12;
+  const Z = (b * Math.pow(t, 2)) / 6;
+
+  // M(0) = P * 175 (175,000 N*mm at P = 1,000 N)
+  const rootBendingMomentNmm = P * 175;
+  const bendingStressMPa = Z > 0 ? rootBendingMomentNmm / Z : 0;
+  const tipDeflectionMm = computeDeflectionAtX(BRACKET_LENGTH_MM, P, t);
   const factorOfSafety =
-    vonMisesStressMPa > 0.0001 ? material.yieldStrengthMPa / vonMisesStressMPa : 999;
+    bendingStressMPa > 0.0001 ? STEEL_SPEC.yieldStrengthMPa / bendingStressMPa : 999;
 
-  const failureReasons: string[] = [];
-  if (tipDeflectionMm > 1.0) {
-    failureReasons.push(`Deflection (${tipDeflectionMm.toFixed(3)} mm) exceeds 1.0 mm limit`);
-  }
-  if (factorOfSafety < 2.0) {
-    failureReasons.push(`Factor of Safety (${factorOfSafety.toFixed(2)}) below 2.00 threshold`);
-  }
+  const deflectionFails = tipDeflectionMm > 1.0;
+  const stressFails = factorOfSafety < 2.0;
 
   return {
-    effectiveSpanMm,
+    lengthMm: BRACKET_LENGTH_MM,
     widthMm: b,
-    thicknessMm: t,
+    verticalHeightMm: BRACKET_HEIGHT_MM,
+    verticalThicknessMm: VERTICAL_THICKNESS_MM,
+    horizontalThicknessMm: t,
     loadN: P,
-    bendingMomentNmm,
-    secondMomentOfAreaMm4,
+    distributedLoadNPerMm: P / LOAD_PATCH_LENGTH_MM,
+    reactionForceN: P,
+    secondMomentOfAreaMm4: I,
+    sectionModulusMm3: Z,
+    rootBendingMomentNmm,
     bendingStressMPa,
-    shearStressMPa,
-    vonMisesStressMPa,
     tipDeflectionMm,
     factorOfSafety,
-    yieldStrengthMPa: material.yieldStrengthMPa,
-    youngsModulusMPa: material.youngsModulusMPa,
-    isFailed: failureReasons.length > 0,
-    failureReasons,
+    yieldStrengthMPa: STEEL_SPEC.yieldStrengthMPa,
+    youngsModulusMPa: STEEL_SPEC.youngsModulusMPa,
+    poissonRatio: STEEL_SPEC.poissonRatio,
+    densityKgM3: STEEL_SPEC.densityKgM3,
+    deflectionFails,
+    stressFails,
+    isFailed: deflectionFails || stressFails,
   };
 }

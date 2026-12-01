@@ -1,56 +1,37 @@
-export type MaterialId = 'structural_steel' | 'stainless_316' | 'aluminium_5083';
-
-export interface MaterialSpec {
-  id: MaterialId;
-  name: string;
-  shortName: string;
-  youngsModulusMPa: number;
-  yieldStrengthMPa: number;
-  densityKgM3: number;
-  colorHex: string;
-}
+export type HorizontalThicknessMm = 10 | 12;
 
 export interface SimulationParams {
-  loadN: number; // 0 - 3000 N (default 1000 N)
-  thicknessMm: number; // 5 - 20 mm (default 10 mm)
-  materialId: MaterialId;
-  hasGusset: boolean;
+  loadN: number; // Default 1000 N
+  horizontalThicknessMm: HorizontalThicknessMm; // 10 mm (Original) or 12 mm (Modified)
 }
 
 export interface AnalyticalResult {
-  effectiveSpanMm: number;
-  widthMm: number;
-  thicknessMm: number;
-  loadN: number;
-  bendingMomentNmm: number;
-  secondMomentOfAreaMm4: number;
-  bendingStressMPa: number;
-  shearStressMPa: number;
-  vonMisesStressMPa: number;
-  tipDeflectionMm: number;
-  factorOfSafety: number;
-  yieldStrengthMPa: number;
-  youngsModulusMPa: number;
+  lengthMm: number; // 200 mm from front face of vertical plate
+  widthMm: number; // 120 mm
+  verticalHeightMm: number; // 150 mm
+  verticalThicknessMm: number; // 10 mm
+  horizontalThicknessMm: HorizontalThicknessMm; // 10 or 12 mm
+  loadN: number; // 1000 N
+  distributedLoadNPerMm: number; // w = P / 50 = 20 N/mm over 150..200 mm
+  reactionForceN: number; // 1000 N
+  secondMomentOfAreaMm4: number; // I = 120 * t^3 / 12
+  sectionModulusMm3: number; // Z = 120 * t^2 / 6
+  rootBendingMomentNmm: number; // M(0) = 175 * P (175,000 N*mm)
+  bendingStressMPa: number; // Stress = M(0) / Z
+  tipDeflectionMm: number; // v(200)
+  factorOfSafety: number; // FoS = 250 / Stress
+  yieldStrengthMPa: number; // 250 MPa
+  youngsModulusMPa: number; // 200,000 MPa
+  poissonRatio: number; // 0.30
+  densityKgM3: number; // 7850 kg/m^3
+  deflectionFails: boolean; // v(200) > 1.0 mm
+  stressFails: boolean; // FoS < 2.0
   isFailed: boolean;
-  failureReasons: string[];
 }
 
 export type CameraPreset = 'iso' | 'front' | 'side' | 'top';
 
-export interface MeshRow {
-  id: 'coarse' | 'medium' | 'fine';
-  label: string;
-  elements: string;
-  maxStressMPa: string;
-  maxDeflectionMm: string;
-}
-
-export interface AnsysEvidenceState {
-  meshRows: MeshRow[];
-  reactionForceN: string;
-  gussetAnsysStressMPa: string;
-  gussetAnsysDeflectionMm: string;
-  gussetNotes: string;
+export interface ReportingState {
   contributions: {
     s1: string;
     s2: string;

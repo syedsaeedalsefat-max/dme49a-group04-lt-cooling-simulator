@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/analytical.ts","./src/main.tsx","./src/types.ts","./src/components/ansysverification.tsx","./src/components/bracketsimulator3d.tsx","./src/components/structuralcontrols.tsx","./src/components/telemetrypanel.tsx","./src/utils/warningaudio.ts"],"version":"5.9.3"}
+{"root":["./src/app.tsx","./src/analytical.ts","./src/main.tsx","./src/types.ts","./src/components/bracketsimulator3d.tsx","./src/components/engineeringreport.tsx","./src/components/structuralcontrols.tsx"],"version":"5.9.3"}

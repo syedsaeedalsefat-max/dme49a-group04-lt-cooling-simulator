@@ -1,25 +1,22 @@
 import { useMemo, useState } from 'react';
 import { Anchor, Snowflake } from 'lucide-react';
 import { calculateBracketMechanics } from './analytical';
-import { AnsysVerification } from './components/AnsysVerification';
 import { BracketSimulator3D } from './components/BracketSimulator3D';
+import { EngineeringReport } from './components/EngineeringReport';
 import { StructuralControls } from './components/StructuralControls';
-import { TelemetryPanel } from './components/TelemetryPanel';
 import { SimulationParams } from './types';
 
 export function App() {
   const [params, setParams] = useState<SimulationParams>({
     loadN: 1000,
-    thicknessMm: 10,
-    materialId: 'structural_steel',
-    hasGusset: false,
+    horizontalThicknessMm: 10,
   });
 
   const result = useMemo(() => calculateBracketMechanics(params), [params]);
 
   return (
     <div className="min-h-screen bg-[#0A192F] text-[#F0F9FF] flex flex-col">
-      {/* Marine Chiller Control Panel Header */}
+      {/* Header */}
       <header className="border-b border-[#1B3358] bg-[#06101F]/95 backdrop-blur sticky top-0 z-30">
         <div className="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -37,7 +34,7 @@ export function App() {
                 </span>
               </div>
               <h1 className="text-sm sm:text-base font-bold text-[#F0F9FF] mt-0.5">
-                Structural Integrity Review — LT Cooling Simulator &amp; FEA Dashboard
+                Structural Integrity Review — LT Cooling Simulator &amp; Analytical Calculation Dashboard
               </h1>
             </div>
           </div>
@@ -47,7 +44,7 @@ export function App() {
               S1 Iftekhar Alam Ifti · S2 Izzat Mustaqim Bin Mohd Radhi · S3 Jeevathashan A/L Muralli
             </div>
             <div className="font-mono text-[#00B4D8]">
-              Design Load: 1,000 N Downward · Units: mm / N / MPa
+              Beam theory only. Not Ansys or FEA results. · Units: mm / N / MPa
             </div>
           </div>
         </div>
@@ -55,27 +52,22 @@ export function App() {
 
       {/* Main Dashboard Grid */}
       <main className="flex-1 max-w-[1600px] w-full mx-auto p-4 space-y-4">
-        {/* 3-Column Simulator Workspace (25% / 50% / 25% on lg+) */}
+        {/* 2-Column Simulator Workspace (3D Simulator + Analytical Controls & Results) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-          <div className="lg:col-span-3">
-            <TelemetryPanel result={result} />
-          </div>
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-8">
             <BracketSimulator3D
-              materialId={params.materialId}
-              thicknessMm={params.thicknessMm}
+              horizontalThicknessMm={params.horizontalThicknessMm}
               loadN={params.loadN}
-              hasGusset={params.hasGusset}
               result={result}
             />
           </div>
-          <div className="lg:col-span-3">
+          <div className="lg:col-span-4">
             <StructuralControls params={params} onChange={setParams} result={result} />
           </div>
         </div>
 
-        {/* Bottom Full-Width Ansys Verification & Reporting */}
-        <AnsysVerification params={params} result={result} />
+        {/* Bottom Full-Width Analytical Comparison & Reporting */}
+        <EngineeringReport params={params} result={result} />
       </main>
     </div>
   );
